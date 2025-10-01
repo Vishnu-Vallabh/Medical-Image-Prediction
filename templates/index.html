@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Image AI Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .upload-section {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            border-color: #667eea;
+            background-color: #f8f9ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #667eea;
+            background-color: #f0f4ff;
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            color: #ccc;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .preview-section {
+            display: none;
+            margin-bottom: 30px;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            margin: 20px auto;
+            display: block;
+        }
+
+        .predict-btn {
+            background: linear-gradient(135deg, #42e695, #3bb2b8);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: block;
+            margin: 20px auto;
+            transition: transform 0.2s ease;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .predict-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .prediction-item {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .prediction-label {
+            font-weight: 600;
+            color: #333;
+            text-transform: capitalize;
+        }
+
+        .prediction-confidence {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .info-section {
+            background: #f0f4ff;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+
+        .info-title {
+            color: #333;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+        }
+
+        .info-list {
+            list-style: none;
+            color: #666;
+        }
+
+        .info-list li {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .info-list li:before {
+            content: "✓";
+            color: #42e695;
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+        }
+
+        .question-section {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            border: 2px solid #e8ecff;
+        }
+
+        .question-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .question-input {
+            width: 100%;
+            min-height: 80px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1em;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        .question-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .question-examples {
+            margin-top: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .example-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            display: inline-block;
+        }
+
+        .example-btn:hover {
+            transform: translateY(-1px);
+            opacity: 0.9;
+        }
+
+        .analysis-mode {
+            text-align: center;
+            margin: 15px 0;
+            font-style: italic;
+            color: #666;
+        }
+
+        .detailed-answer {
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            border: 2px solid #0ea5e9;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 4px 6px rgba(14, 165, 233, 0.1);
+        }
+
+        .detailed-answer h4 {
+            color: #0c4a6e;
+            margin: 0 0 15px 0;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .answer-text {
+            color: #334155;
+            line-height: 1.6;
+            font-size: 1.05em;
+        }
+
+        .answer-text strong {
+            color: #0c4a6e;
+            font-weight: 600;
+        }
+
+        .predictions-title {
+            margin: 20px 0 15px 0;
+        }
+
+        .predictions-title h4 {
+            color: #333;
+            font-size: 1.1em;
+            margin: 0;
+            text-align: center;
+        }
+
+        /* Special styling for different types of responses */
+        .detailed-answer:has(.answer-text:contains("✅")) {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border-color: #22c55e;
+        }
+
+        .detailed-answer:has(.answer-text:contains("⚠️")) {
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border-color: #f59e0b;
+        }
+
+        .detailed-answer:has(.answer-text:contains("🚨")) {
+            background: linear-gradient(135deg, #fef2f2, #fecaca);
+            border-color: #ef4444;
+        }
+
+        .disclaimer {
+            background: #fef2f2;
+            border: 2px solid #ef4444;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .disclaimer h3 {
+            color: #dc2626;
+            margin: 0 0 15px 0;
+            font-size: 1.2em;
+        }
+
+        .disclaimer p {
+            color: #7f1d1d;
+            line-height: 1.6;
+            margin: 0;
+            font-size: 0.95em;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .upload-section {
+                padding: 20px;
+            }
+
+            .question-examples {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .example-btn {
+                width: fit-content;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Medical Image AI Assistant</h1>
+            <p>Upload medical images and ask questions for AI-powered analysis using BiomedCLIP</p>
+        </div>
+
+        <div class="upload-section" id="uploadSection">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">
+                Drag and drop your medical image here, or click to browse
+            </div>
+            <input type="file" id="fileInput" class="file-input" accept="image/*">
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                Choose Image
+            </button>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+            <img id="imagePreview" class="image-preview" alt="Preview">
+            
+            <div class="question-section">
+                <div class="question-title">💬 Ask a Question About Your Image (Optional)</div>
+                <textarea id="questionInput" class="question-input" 
+                         placeholder="Example: Is this chest X-ray normal? Any signs of disease? Is this skin lesion concerning?"></textarea>
+                <div class="question-examples">
+                    <span class="example-btn" onclick="setExample('Is this chest X-ray normal?')">Is this chest X-ray normal?</span>
+                    <span class="example-btn" onclick="setExample('Any signs of disease?')">Any signs of disease?</span>
+                    <span class="example-btn" onclick="setExample('Is this skin lesion concerning?')">Is this skin lesion concerning?</span>
+                </div>
+            </div>
+            
+            <button class="predict-btn" id="predictBtn" onclick="predictImage()">
+                🔍 Analyze Image
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Analyzing your image...</p>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <h3 class="results-title">🎯 Analysis Results</h3>
+            <div id="predictions"></div>
+        </div>
+
+        <div class="info-section">
+            <h3 class="info-title">ℹ️ How to Use</h3>
+            <ul class="info-list">
+                <li><strong>Upload Image:</strong> Drag & drop or browse for medical images</li>
+                <li><strong>Ask Questions:</strong> Type specific questions about your image</li>
+                <li><strong>Get Analysis:</strong> Receive AI-powered predictions with confidence scores</li>
+            </ul>
+            
+            <h3 class="info-title">🔬 Supported Image Types</h3>
+            <ul class="info-list">
+                <li>X-ray images (chest, bone)</li>
+                <li>MRI scans (brain)</li>
+                <li>Histopathology images</li>
+                <li>CT scans</li>
+                <li>Skin lesions and dermatology images</li>
+                <li>Ultrasound images</li>
+                <li>And many more medical imaging types</li>
+            </ul>
+
+            <h3 class="info-title">❓ Example Questions</h3>
+            <ul class="info-list">
+                <li>"Is this chest X-ray normal?"</li>
+                <li>"Any signs of disease or abnormalities?"</li>
+                <li>"Is this skin lesion concerning?"</li>
+                <li>"Does this show a bone fracture?"</li>
+                <li>"Is this tissue healthy?"</li>
+            </ul>
+        </div>
+
+        <div class="disclaimer">
+            <h3>⚠️ Important Medical Disclaimer</h3>
+            <p>This AI tool is for <strong>educational and research purposes only</strong>. It should <strong>never replace professional medical advice, diagnosis, or treatment</strong>. Always consult qualified healthcare professionals for medical concerns. The AI analysis may not be accurate and should not be used for medical decision-making.</p>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const uploadSection = document.getElementById('uploadSection');
+        const previewSection = document.getElementById('previewSection');
+        const imagePreview = document.getElementById('imagePreview');
+        const predictBtn = document.getElementById('predictBtn');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const predictions = document.getElementById('predictions');
+        const questionInput = document.getElementById('questionInput');
+
+        let selectedFile = null;
+
+        // File input change handler
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // Drag and drop handlers
+        uploadSection.addEventListener('dragover', handleDragOver);
+        uploadSection.addEventListener('dragleave', handleDragLeave);
+        uploadSection.addEventListener('drop', handleDrop);
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                selectedFile = file;
+                displayImagePreview(file);
+            }
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            uploadSection.classList.add('dragover');
+        }
+
+        function handleDragLeave(event) {
+            event.preventDefault();
+            uploadSection.classList.remove('dragover');
+        }
+
+        function handleDrop(event) {
+            event.preventDefault();
+            uploadSection.classList.remove('dragover');
+            
+            const files = event.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.type.startsWith('image/')) {
+                    selectedFile = file;
+                    fileInput.files = files;
+                    displayImagePreview(file);
+                } else {
+                    showError('Please select a valid image file.');
+                }
+            }
+        }
+
+        function displayImagePreview(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                imagePreview.src = e.target.result;
+                previewSection.style.display = 'block';
+                resultsSection.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setExample(exampleText) {
+            questionInput.value = exampleText;
+            questionInput.focus();
+        }
+
+        async function predictImage() {
+            if (!selectedFile) {
+                showError('Please select an image first.');
+                return;
+            }
+
+            // Show loading state
+            loading.style.display = 'block';
+            predictBtn.disabled = true;
+            resultsSection.style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            // Add custom question if provided
+            const question = questionInput.value.trim();
+            if (question) {
+                formData.append('question', question);
+            }
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.error) {
+                    showError(result.error);
+                } else if (result.predictions) {
+                    displayResults(result, question);
+                } else {
+                    showError('Unexpected response format.');
+                }
+            } catch (error) {
+                showError('Failed to analyze image. Please try again.');
+                console.error('Prediction error:', error);
+            } finally {
+                loading.style.display = 'none';
+                predictBtn.disabled = false;
+            }
+        }
+
+        function displayResults(result, customQuestion = null) {
+            predictions.innerHTML = '';
+            
+            // Show analysis mode
+            if (customQuestion) {
+                const modeDiv = document.createElement('div');
+                modeDiv.className = 'analysis-mode';
+                modeDiv.innerHTML = `<strong>Question:</strong> "${customQuestion}"`;
+                predictions.appendChild(modeDiv);
+            }
+            
+            // Show detailed answer if available
+            if (result.answer) {
+                const answerDiv = document.createElement('div');
+                answerDiv.className = 'detailed-answer';
+                answerDiv.innerHTML = `
+                    <h4>🤖 AI Response:</h4>
+                    <div class="answer-text">${result.answer}</div>
+                `;
+                predictions.appendChild(answerDiv);
+            }
+            
+            // Show predictions
+            const predictionsList = result.predictions || result;
+            const predictionsTitle = document.createElement('div');
+            predictionsTitle.className = 'predictions-title';
+            predictionsTitle.innerHTML = result.answer ? '<h4>📊 Technical Analysis:</h4>' : '<h4>🎯 Analysis Results:</h4>';
+            predictions.appendChild(predictionsTitle);
+            
+            predictionsList.forEach((pred, index) => {
+                const item = document.createElement('div');
+                item.className = 'prediction-item';
+                
+                const confidence = (pred.confidence * 100).toFixed(1);
+                
+                item.innerHTML = `
+                    <span class="prediction-label">${pred.label}</span>
+                    <span class="prediction-confidence">${confidence}%</span>
+                `;
+                
+                predictions.appendChild(item);
+            });
+            
+            resultsSection.style.display = 'block';
+        }
+
+        function showError(message) {
+            // Remove existing error messages
+            const existingErrors = document.querySelectorAll('.error');
+            existingErrors.forEach(error => error.remove());
+            
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error';
+            errorDiv.textContent = message;
+            
+            previewSection.parentNode.insertBefore(errorDiv, resultsSection);
+            
+            // Auto-remove error after 5 seconds
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 5000);
+        }
+
+        // Check model health on page load
+        window.addEventListener('load', async function() {
+            try {
+                const response = await fetch('/health');
+                const health = await response.json();
+                
+                if (!health.model_loaded) {
+                    showError('Model is not loaded properly. Some features may not work.');
+                }
+            } catch (error) {
+                console.error('Health check failed:', error);
+            }
+        });
+    </script>
+</body>
+</html>

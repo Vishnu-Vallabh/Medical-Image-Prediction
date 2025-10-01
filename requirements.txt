@@ -1,0 +1,8 @@
+flask==2.3.3
+torch>=1.9.0
+torchvision>=0.10.0
+Pillow>=8.0.0
+open_clip_torch==2.23.0
+transformers==4.35.2
+numpy
+huggingface_hub
